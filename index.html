@@ -679,14 +679,16 @@ function imporSiswa(){
   bacaTabel('nama', rows => {
     const rombel = [...new Set(rows.map(o=>teks(o['rombel saat ini'])).filter(Boolean))].sort();
     const cocok = rombel.find(x=>x.match(/\d/)?.[0]===String(db.set.kelas)) || '';
-    const pilih = h('select',{}, [h('option',{value:'',text:'Semua rombel ('+rows.length+' siswa)'})].concat(rombel.map(x=>h('option',{value:x,text:x,selected:x===cocok}))));
-    modal('Impor Data Siswa', h('div',{},h('label',{text:'Rombel yang diimpor'}),pilih), [{t:'Batal',c:'ghost'},{t:'Impor',f:()=>{
+    const pilih = h('select',{}, [h('option',{value:'',text:'Semua rombel ('+rows.length+' siswa)'})].concat(rombel.map(x=>h('option',{value:x,text:x+' ('+rows.filter(o=>teks(o['rombel saat ini'])===x).length+' siswa)'}))));
+    pilih.value = '';
+    modal('Impor Data Siswa', h('div',{},h('label',{text:'Rombel yang diimpor'}),pilih,h('small',{text:'Disarankan "Semua rombel" agar semua kelas muncul di Pengaturan Kelas.'})), [{t:'Batal',c:'ghost'},{t:'Impor',f:()=>{
       let n = 0;
       rows.filter(o=>!pilih.value||teks(o['rombel saat ini'])===pilih.value).forEach(o=>{
         const v = {nama:teks(o.nama),nis:teks(o.nipd??o.nis),jk:teks(o.jk).toUpperCase().startsWith('P')?'P':'L',nisn:teks(o.nisn),tempat:teks(o['tempat lahir']),tgl:tglIso(o['tanggal lahir']),nik:teks(o.nik),agama:teks(o.agama)||'Islam',ayah:teks(o['data ayah']),ibu:teks(o['data ibu']),rombel:teks(o['rombel saat ini'])};
         const lama = db.siswa.find(s=>(v.nisn&&s.nisn===v.nisn)||(v.nik&&s.nik===v.nik)||(s.nama.toLowerCase()===v.nama.toLowerCase()&&(s.rombel||'')===v.rombel));
         if(lama) Object.assign(lama,v); else db.siswa.push(Object.assign({id:uid(),wali:v.ayah||v.ibu,hp:''},v)); n++; });
       if(pilih.value){ db.set.rombel=pilih.value; db.set.kelas=pilih.value.match(/\d/)?.[0]||db.set.kelas; seedMapel(); }
+      else if(!db.set.rombel || !rombel.includes(db.set.rombel)){ if(cocok){ db.set.rombel=cocok; db.set.kelas=cocok.match(/\d/)?.[0]||db.set.kelas; seedMapel(); } }
       if(simpan()){ toast(n+' siswa diimpor'); setTimeout(()=>buka('siswa'),0); }
     }}]);
   });
